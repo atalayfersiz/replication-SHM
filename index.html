@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bridge Structural Health Digital Twin</title>
-    <!-- Google Fonts -->
+    <title>CIVIL-DT · Sydney Footbridge Structural Health Digital Twin</title>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.321.0/dist/umd/lucide.min.js"></script>
     <!-- Chart.js -->
@@ -15,289 +15,497 @@
     <!-- Three.js and OrbitControls -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css?v=2">
+    <!-- Design Tokens & Dashboard Styles -->
+    <link rel="stylesheet" href="tokens.css">
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-    <div class="app-container">
-        <!-- Sidebar Controls -->
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <div class="logo-container">
-                    <div class="logo-icon"></div>
+    <!-- Streaming Load & Error Overlay -->
+    <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite">
+        <div class="loading-card panel">
+            <div class="loading-brand">
+                <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <path d="M2 16H22M4 16L8 9L12 16L16 9L20 16M6 16V19M12 16V20M18 16V19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <div>
                     <h2>CIVIL-DT</h2>
+                    <p>Sydney Footbridge Structural Health Digital Twin</p>
                 </div>
-                <p class="subtitle">Bridge Health Digital Twin</p>
             </div>
-
-            <!-- Simulation Controls -->
-            <section class="control-section glass-card">
-                <h3><i data-lucide="sliders"></i> Simulation Controls</h3>
-                
-                <div class="control-group">
-                    <label>Baseline ML Model</label>
-                    <select id="model-select" class="custom-select">
-                        <option value="ANN">Artificial Neural Network (MLP)</option>
-                        <option value="Linear">Linear Regression</option>
-                        <option value="Ridge">Ridge Regression</option>
-                        <option value="Lasso">Lasso Regression</option>
-                    </select>
+            <div id="loading-progress-wrap" class="loading-progress-wrap">
+                <div class="loading-bar-track">
+                    <div id="loading-bar-fill" class="loading-bar-fill"></div>
                 </div>
-
-                <div class="control-group">
-                    <label>Sensor Array</label>
-                    <div class="btn-group">
-                        <button id="btn-arr-a" class="toggle-btn active" onclick="setArray('A')">Array A</button>
-                        <button id="btn-arr-b" class="toggle-btn" onclick="setArray('B')">Array B</button>
-                    </div>
-                </div>
-
-                <div class="control-group">
-                    <label>Sensor Density (Sensitivity Study)</label>
-                    <select id="density-select" class="custom-select">
-                        <option value="Full">Full Array (16 sensors)</option>
-                        <option value="Half">Reduced Array (8 sensors)</option>
-                        <option value="Sparse">Sparse Array (4 sensors)</option>
-                    </select>
-                </div>
-
-                <div class="playback-controls">
-                    <button id="btn-play" class="play-btn">
-                        <i data-lucide="play" class="play-icon"></i>
-                        <i data-lucide="pause" class="pause-icon hidden"></i>
-                    </button>
-                    <div class="timeline-container">
-                        <div class="time-readout">
-                            <span id="time-display">00:00</span>
-                            <span id="pos-display">Load: 2.00m</span>
-                        </div>
-                        <input type="range" id="timeline-slider" min="0" max="959" value="0" class="custom-slider">
-                    </div>
-                </div>
-
-                <div class="control-group speed-group">
-                    <label>Playback Speed</label>
-                    <input type="range" id="speed-slider" min="1" max="10" value="3" class="custom-slider">
-                </div>
-            </section>
-
-            <!-- ML Performance Metrics Table -->
-            <section class="metrics-section glass-card">
-                <h3><i data-lucide="bar-chart-2"></i> ML Model Baseline Metrics</h3>
-                <div class="metrics-table-wrapper">
-                    <table class="metrics-table">
-                        <thead>
-                            <tr>
-                                <th>Model</th>
-                                <th>Test MAE</th>
-                                <th>Test R²</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr id="row-ann" class="highlight-row">
-                                <td>ANN (MLP)</td>
-                                <td>0.761 με</td>
-                                <td>0.9997</td>
-                            </tr>
-                            <tr id="row-linear">
-                                <td>Linear</td>
-                                <td>3.272 με</td>
-                                <td>0.9951</td>
-                            </tr>
-                            <tr id="row-ridge">
-                                <td>Ridge</td>
-                                <td>3.274 με</td>
-                                <td>0.9951</td>
-                            </tr>
-                            <tr id="row-lasso">
-                                <td>Lasso</td>
-                                <td>3.293 με</td>
-                                <td>0.9950</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="metric-note">
-                    <i data-lucide="info"></i>
-                    <span>Metrics averaged across all 64 sensors. ANN outperforms linear models by &gt;76% in prediction error.</span>
-                </div>
-            </section>
-
-            <!-- Real-Time Alert Log Section -->
-            <section class="alert-section glass-card">
-                <div class="chart-header" style="border-bottom: none; padding-bottom: 0; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; width: 100%;">
-                    <h3 style="border-bottom: none; padding-bottom: 0;"><i data-lucide="bell"></i> Real-Time Alerts</h3>
-                    <button id="btn-expand-alerts" class="action-btn" style="margin-right: 0; padding: 2px 6px; font-size: 9px;" title="Expand Alert Log"><i data-lucide="maximize-2"></i></button>
-                </div>
-                <div id="alert-log-container" class="alert-log-container">
-                    <div class="alert-empty-state">No structural alerts. System green.</div>
-                </div>
-            </section>
-        </aside>
-
-        <!-- Main Dashboard Content -->
-        <main class="dashboard-main">
-            <!-- Header -->
-            <header class="dashboard-header glass-card">
-                <div class="header-left">
-                    <h1>Sydney Footbridge Health Monitoring</h1>
-                    <p class="description">Digital Twin framework evaluation study of Hielscher et al., 2023. Real-time extraction of live structural metrics from simulated temperature-compensated strains.</p>
-                </div>
-                <div class="header-right">
-                    <button id="btn-validation-info" class="action-btn">
-                        <i data-lucide="info"></i> Validation & Methodology
-                    </button>
-                    <div class="status-indicator">
-                        <span class="prototype-badge">Prototype</span>
-                        <span class="pulse-dot"></span>
-                        <span class="status-text">DT Active</span>
-                    </div>
-                </div>
-            </header>
-
-            <!-- Key Performance Indicators (KPIs) -->
-            <section class="kpi-grid">
-                <div class="kpi-card glass-card">
-                    <div class="kpi-icon-container purple">
-                        <i data-lucide="navigation"></i>
-                    </div>
-                    <div class="kpi-data">
-                        <span class="kpi-label">Load Position</span>
-                        <span id="kpi-load-pos" class="kpi-value">2.00 m</span>
-                    </div>
-                </div>
-                <div class="kpi-card glass-card">
-                    <div class="kpi-icon-container blue">
-                        <i data-lucide="activity"></i>
-                    </div>
-                    <div class="kpi-data">
-                        <span class="kpi-label">Max Δ Strain (Top/Bot)</span>
-                        <span id="kpi-max-strain" class="kpi-value">0.00 με</span>
-                    </div>
-                </div>
-                <div class="kpi-card glass-card">
-                    <div class="kpi-icon-container green">
-                        <i data-lucide="git-commit"></i>
-                    </div>
-                    <div class="kpi-data">
-                        <span class="kpi-label">Max Bending Moment</span>
-                        <span id="kpi-max-moment" class="kpi-value">0.00 kNm</span>
-                    </div>
-                </div>
-                <div class="kpi-card glass-card">
-                    <div class="kpi-icon-container red">
-                        <i data-lucide="arrow-down"></i>
-                    </div>
-                    <div class="kpi-data">
-                        <span class="kpi-label">Max Deflection</span>
-                        <span id="kpi-max-deflection" class="kpi-value">0.00 mm</span>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 3D Visualization Pane -->
-            <section class="visualizer-section glass-card">
-                <div class="card-header">
-                    <h3><i data-lucide="box"></i> 3D Digital Twin Representation</h3>
-                    <div class="visualizer-legends">
-                        <span class="legend-item"><span class="legend-color tension"></span>Tension (+ε)</span>
-                        <span class="legend-item"><span class="legend-color compression"></span>Compression (-ε)</span>
-                        <span class="legend-item"><span class="legend-color support"></span>Column Support</span>
-                    </div>
-                </div>
-                <div class="canvas-container">
-                    <div id="three-canvas-container"></div>
-                    <div class="canvas-overlay-controls">
-                        <button id="btn-reset-cam" title="Reset Camera View"><i data-lucide="refresh-cw"></i></button>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Graphs and Plot Grid -->
-            <section class="charts-grid">
-                <!-- Bending Moment Chart -->
-                <div class="chart-card glass-card">
-                    <div class="chart-header">
-                        <h3><i data-lucide="activity"></i> Bending Moment (M) Along Span</h3>
-                        <div class="comparison-indicator">
-                            <span class="series-dot calculated"></span>Calculated (DT)
-                            <span class="series-dot paper-dt"></span>Paper DT
-                            <span class="series-dot paper-fe"></span>Paper FE
-                        </div>
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="moment-chart"></canvas>
-                    </div>
-                </div>
-
-                <!-- Deflection Chart -->
-                <div class="chart-card glass-card">
-                    <div class="chart-header">
-                        <h3><i data-lucide="trending-down"></i> Vertical Deflection (w) Along Span</h3>
-                        <div class="comparison-indicator">
-                            <span class="series-dot calculated"></span>Calculated (DT)
-                            <span class="series-dot paper-dt"></span>Paper DT
-                            <span class="series-dot paper-fe"></span>Paper FE
-                        </div>
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="deflection-chart"></canvas>
-                    </div>
-                </div>
-
-                <!-- Concrete Stiffness Retention Chart -->
-                <div class="chart-card glass-card">
-                    <div class="chart-header">
-                        <h3><i data-lucide="shield-alert"></i> Concrete Stiffness Retention Along Span</h3>
-                        <div class="comparison-indicator">
-                            <span class="series-dot calculated"></span>Stiffness Retention (%)
-                        </div>
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="stiffness-chart"></canvas>
-                    </div>
-                </div>
-
-                <!-- Live Temperature & Strains Chart -->
-                <div class="chart-card glass-card">
-                    <div class="chart-header font-size-control">
-                        <h3><i data-lucide="thermometer"></i> Strains & Temperatures (Time-Series)</h3>
-                        <div class="sensor-select-group">
-                            <label for="sensor-select">Sensor: </label>
-                            <select id="sensor-select" class="custom-select-small">
-                                <option value="2">2.0m</option>
-                                <option value="3">3.0m</option>
-                                <option value="4">4.0m</option>
-                                <option value="5">5.0m</option>
-                                <option value="6">6.0m</option>
-                                <option value="7">7.0m</option>
-                                <option value="8">8.0m</option>
-                                <option value="9">9.0m</option>
-                                <option value="10">10.0m</option>
-                                <option value="11">11.0m</option>
-                                <option value="12">12.0m</option>
-                                <option value="13">13.0m</option>
-                                <option value="14" selected>14.0m</option>
-                                <option value="15">15.0m</option>
-                                <option value="16">16.0m</option>
-                                <option value="17">17.0m</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="chart-container">
-                        <canvas id="time-series-chart"></canvas>
-                    </div>
-                </div>
-            </section>
-        </main>
+                <p id="loading-status" class="loading-status">Connecting to telemetry dataset (64.7 MB)...</p>
+            </div>
+            <div id="loading-error" class="loading-error hidden">
+                <p id="loading-error-msg" class="loading-error-msg"></p>
+                <p class="loading-error-hint">Run <code>python backend/structural_analysis.py</code> if missing, and serve this folder via a local HTTP server.</p>
+                <button id="btn-retry-load" class="btn btn-primary" type="button">
+                    <i data-lucide="rotate-cw"></i> Retry Load
+                </button>
+            </div>
+        </div>
     </div>
 
-    <!-- Validation Modal -->
-    <div id="validation-modal" class="modal-overlay hidden">
-        <div class="modal-content glass-card">
+    <div class="app-shell" id="app-shell">
+        <!-- Top Application Header -->
+        <header class="app-header">
+            <div class="header-brand">
+                <button id="btn-toggle-sidebar" class="icon-btn" type="button" aria-label="Toggle Inspector Panel" aria-expanded="true" title="Toggle Inspector Panel">
+                    <i data-lucide="panel-left"></i>
+                </button>
+                <div class="brand-lockup">
+                    <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path d="M2 16H22M4 16L8 9L12 16L16 9L20 16M6 16V19M12 16V20M18 16V19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div class="brand-text">
+                        <div class="brand-title-row">
+                            <span class="brand-name">CIVIL-DT</span>
+                            <span class="env-badge">Prototype</span>
+                        </div>
+                        <p class="brand-subtitle">Sydney Footbridge SHM · Hielscher et al. (2023)</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <div class="status-indicator" id="status-indicator" aria-live="polite">
+                    <span class="pulse-dot"></span>
+                    <span class="status-text">Operational</span>
+                </div>
+
+                <button id="btn-jump-14m" class="btn" type="button" title="Jump to t = 12:48 (Load at 14.00 m paper benchmark)">
+                    <i data-lucide="crosshair"></i> <span>14m Benchmark</span>
+                </button>
+
+                <button id="btn-export-csv" class="btn" type="button" title="Export active frame across all 16 sensors as CSV">
+                    <i data-lucide="download"></i> <span>Export CSV</span>
+                </button>
+
+                <button id="btn-toggle-sound" class="icon-btn" type="button" aria-label="Unmute alert audio" aria-pressed="false" title="Alert Audio: Muted">
+                    <i data-lucide="volume-x" id="icon-sound-off"></i>
+                    <i data-lucide="volume-2" id="icon-sound-on" class="hidden"></i>
+                </button>
+
+                <button id="btn-toggle-theme" class="icon-btn" type="button" aria-label="Switch to Light Publication Theme" title="Toggle Dark / Light Publication Theme (T)">
+                    <i data-lucide="sun" id="icon-theme-sun"></i>
+                    <i data-lucide="moon" id="icon-theme-moon" class="hidden"></i>
+                </button>
+
+                <button id="btn-validation-info" class="btn btn-primary" type="button">
+                    <i data-lucide="book-open"></i> <span>Methodology</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Main Workspace Body -->
+        <div class="workspace-body">
+            <!-- Collapsible Left Inspector -->
+            <aside class="inspector" id="inspector-panel" aria-label="Simulation Inspector">
+                <div class="inspector-tabs" role="tablist" aria-label="Inspector Sections">
+                    <button class="tab-btn active" role="tab" id="tab-btn-controls" aria-selected="true" aria-controls="tab-controls" data-tab="controls" type="button">
+                        Controls
+                    </button>
+                    <button class="tab-btn" role="tab" id="tab-btn-models" aria-selected="false" aria-controls="tab-models" data-tab="models" type="button">
+                        ML Models
+                    </button>
+                    <button class="tab-btn" role="tab" id="tab-btn-alerts" aria-selected="false" aria-controls="tab-alerts" data-tab="alerts" type="button">
+                        Alerts <span id="alert-count-badge" class="tab-badge">0</span>
+                    </button>
+                </div>
+
+                <!-- Tab 1: Simulation Controls & Thresholds -->
+                <div id="tab-controls" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-controls">
+                    <section class="panel-group">
+                        <h3 class="section-heading"><i data-lucide="sliders"></i> Model &amp; Array</h3>
+
+                        <div class="control-group">
+                            <label for="model-select">Baseline ML Model</label>
+                            <select id="model-select" class="custom-select">
+                                <option value="ANN">Artificial Neural Network (MLP)</option>
+                                <option value="Linear">Linear Regression</option>
+                                <option value="Ridge">Ridge Regression</option>
+                                <option value="Lasso">Lasso Regression</option>
+                            </select>
+                        </div>
+
+                        <div class="control-group">
+                            <label>Sensor Array</label>
+                            <div class="segmented-group" role="group" aria-label="Sensor Array Selection">
+                                <button id="btn-arr-a" class="toggle-btn active" type="button" onclick="setArray('A')">Array A</button>
+                                <button id="btn-arr-b" class="toggle-btn" type="button" onclick="setArray('B')">Array B</button>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <label for="density-select">Sensor Density (Sensitivity)</label>
+                            <select id="density-select" class="custom-select">
+                                <option value="Full">Full Array (16 sensors)</option>
+                                <option value="Half">Reduced Array (8 sensors)</option>
+                                <option value="Sparse">Sparse Array (4 sensors)</option>
+                            </select>
+                        </div>
+                    </section>
+
+                    <section class="panel-group">
+                        <h3 class="section-heading"><i data-lucide="shield-alert"></i> ISA-101 Alarm Limits</h3>
+                        <p class="helper-text">Warning triggers at 80% of limit; Critical triggers above 100%.</p>
+
+                        <div class="threshold-grid">
+                            <div class="control-group">
+                                <label for="limit-moment">Moment Limit (kNm)</label>
+                                <input id="limit-moment" class="custom-input mono" type="number" value="5.0" step="0.5" min="0.5" max="50">
+                            </div>
+                            <div class="control-group">
+                                <label for="limit-deflection">Deflection Limit (mm)</label>
+                                <input id="limit-deflection" class="custom-input mono" type="number" value="0.15" step="0.01" min="0.02" max="5.0">
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="panel-group">
+                        <h3 class="section-heading"><i data-lucide="eye"></i> Display Options</h3>
+                        <label class="checkbox-row" for="toggle-benchmarks">
+                            <input type="checkbox" id="toggle-benchmarks" checked>
+                            <span>Show 14m Paper DT / FE Reference</span>
+                        </label>
+                        <label class="checkbox-row" for="toggle-reduced-motion">
+                            <input type="checkbox" id="toggle-reduced-motion">
+                            <span>Reduce Alert Pulse Motion</span>
+                        </label>
+                    </section>
+                </div>
+
+                <!-- Tab 2: ML Benchmark Metrics -->
+                <div id="tab-models" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-models" hidden>
+                    <section class="panel-group">
+                        <h3 class="section-heading"><i data-lucide="bar-chart-2"></i> Baseline Thermal Models</h3>
+                        <p class="helper-text">Click a row to switch the active baseline model.</p>
+                        <div class="table-wrap">
+                            <table class="metrics-table">
+                                <thead>
+                                    <tr>
+                                        <th>Model</th>
+                                        <th class="num">Test MAE</th>
+                                        <th class="num">Test R²</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr id="row-ann" class="highlight-row" data-model="ANN" tabindex="0">
+                                        <td>ANN (MLP)</td>
+                                        <td class="num mono">0.761 με</td>
+                                        <td class="num mono">0.9997</td>
+                                    </tr>
+                                    <tr id="row-linear" data-model="Linear" tabindex="0">
+                                        <td>Linear</td>
+                                        <td class="num mono">3.272 με</td>
+                                        <td class="num mono">0.9951</td>
+                                    </tr>
+                                    <tr id="row-ridge" data-model="Ridge" tabindex="0">
+                                        <td>Ridge</td>
+                                        <td class="num mono">3.274 με</td>
+                                        <td class="num mono">0.9951</td>
+                                    </tr>
+                                    <tr id="row-lasso" data-model="Lasso" tabindex="0">
+                                        <td>Lasso</td>
+                                        <td class="num mono">3.293 με</td>
+                                        <td class="num mono">0.9950</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="helper-text">Averaged across all 64 strain sensors. ANN lowers prediction error by &gt;76% compared to linear baselines.</p>
+                    </section>
+
+                    <section class="panel-group">
+                        <h3 class="section-heading"><i data-lucide="git-compare"></i> Live 14m Benchmark Fit</h3>
+                        <p class="helper-text">Error vs. Paper DT at load = 14.00 m (t = 12:48) for active selection.</p>
+                        <div class="benchmark-readout-grid">
+                            <div class="mini-stat">
+                                <span class="mini-stat-label">Moment MAE</span>
+                                <span id="bench-moment-mae" class="mini-stat-val mono">-- kNm</span>
+                            </div>
+                            <div class="mini-stat">
+                                <span class="mini-stat-label">Deflection MAE</span>
+                                <span id="bench-defl-mae" class="mini-stat-val mono">-- mm</span>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                <!-- Tab 3: Alerts Feed -->
+                <div id="tab-alerts" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-alerts" hidden>
+                    <div class="alerts-toolbar">
+                        <h3 class="section-heading" style="margin:0; border:0; padding:0;"><i data-lucide="bell"></i> Live &amp; Session Alerts</h3>
+                        <div class="alerts-toolbar-btns">
+                            <button id="btn-export-alerts" class="btn btn-sm" type="button" title="Export session alert log as CSV">CSV</button>
+                            <button id="btn-expand-alerts" class="btn btn-sm" type="button" title="Open full alert log modal">
+                                <i data-lucide="maximize-2"></i> Full Log
+                            </button>
+                        </div>
+                    </div>
+                    <p class="helper-text">Click a logged event to jump to its timestamp.</p>
+                    <div id="alert-log-container" class="alert-log-container">
+                        <div class="alert-empty-state">No structural alerts. System nominal.</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Primary Dashboard Content -->
+            <main class="dashboard-main">
+                <!-- 5-Card KPI Strip -->
+                <section class="kpi-grid" aria-label="Live Structural Telemetry KPIs">
+                    <article class="kpi-card panel">
+                        <div class="kpi-head">
+                            <span class="kpi-label">Load Position</span>
+                            <i data-lucide="navigation" class="kpi-icon accent"></i>
+                        </div>
+                        <div id="kpi-load-pos" class="kpi-value mono">2.00 m</div>
+                        <div class="kpi-sub">1.1t Pallet Jack · 17.9m Span</div>
+                    </article>
+
+                    <article class="kpi-card panel">
+                        <div class="kpi-head">
+                            <span class="kpi-label">Max Δ Strain</span>
+                            <i data-lucide="activity" class="kpi-icon accent"></i>
+                        </div>
+                        <div id="kpi-max-strain" class="kpi-value mono">0.0 με</div>
+                        <div class="kpi-sub">Peak Δε (thermal-free)</div>
+                    </article>
+
+                    <article class="kpi-card panel" id="kpi-card-moment">
+                        <div class="kpi-head">
+                            <span class="kpi-label">Max Bending Moment</span>
+                            <i data-lucide="git-commit" class="kpi-icon"></i>
+                        </div>
+                        <div id="kpi-max-moment" class="kpi-value mono">0.00 kNm</div>
+                        <div id="kpi-moment-limit-sub" class="kpi-sub mono">Limit ±5.00 kNm</div>
+                    </article>
+
+                    <article class="kpi-card panel" id="kpi-card-deflection">
+                        <div class="kpi-head">
+                            <span class="kpi-label">Max Deflection</span>
+                            <i data-lucide="arrow-down" class="kpi-icon"></i>
+                        </div>
+                        <div id="kpi-max-deflection" class="kpi-value mono">0.00 mm</div>
+                        <div id="kpi-defl-limit-sub" class="kpi-sub mono">Limit ±0.15 mm</div>
+                    </article>
+
+                    <article class="kpi-card panel" id="kpi-card-stiffness">
+                        <div class="kpi-head">
+                            <span class="kpi-label">Min Stiffness (EI)</span>
+                            <i data-lucide="shield-check" class="kpi-icon ok"></i>
+                        </div>
+                        <div id="kpi-min-stiffness" class="kpi-value mono">100.0%</div>
+                        <div class="kpi-sub">Branson EI check</div>
+                    </article>
+                </section>
+
+                <!-- 3D Digital Twin Viewport -->
+                <section class="visualizer-section panel" aria-label="3D Digital Twin Viewport">
+                    <div class="card-header">
+                        <h3><i data-lucide="box"></i> 3D Digital Twin Viewport</h3>
+                        <div class="visualizer-legends">
+                            <div class="strain-scale-legend" aria-label="Strain color scale from -4 to +4 microstrain">
+                                <span class="mono">-4.0 με</span>
+                                <span class="strain-scale-bar" title="Compression (Blue) · Neutral · Tension (Red)"></span>
+                                <span class="mono">+4.0 με</span>
+                            </div>
+                            <span class="legend-item">
+                                <span class="legend-swatch support"></span>Support Bearing
+                            </span>
+                            <span class="legend-item">
+                                <span class="legend-swatch ribbon"></span>Deflection Ribbon
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="viewport-toolbar">
+                        <div class="toolbar-group" role="group" aria-label="Camera Presets">
+                            <span class="toolbar-label">View</span>
+                            <button id="cam-iso" class="btn btn-sm active" type="button">Iso</button>
+                            <button id="cam-side" class="btn btn-sm" type="button">Side</button>
+                            <button id="cam-top" class="btn btn-sm" type="button">Top</button>
+                            <button id="cam-pier" class="btn btn-sm" type="button">Pier</button>
+                            <button id="btn-reset-cam" class="btn btn-sm" type="button" title="Reset Camera View">
+                                <i data-lucide="refresh-cw"></i> Reset
+                            </button>
+                        </div>
+
+                        <div class="toolbar-group" role="group" aria-label="3D Layers">
+                            <span class="toolbar-label">Layers</span>
+                            <button id="layer-sensors" class="btn btn-sm active" type="button" aria-pressed="true">Sensors</button>
+                            <button id="layer-ribbon" class="btn btn-sm active" type="button" aria-pressed="true">Ribbon</button>
+                            <button id="layer-xray" class="btn btn-sm" type="button" aria-pressed="false">X-Ray Deck</button>
+                        </div>
+
+                        <div class="toolbar-group exag-group">
+                            <label for="exag-slider" class="toolbar-label">Deflection Scale</label>
+                            <input type="range" id="exag-slider" class="custom-slider exag-slider" min="100" max="5000" step="100" value="1500">
+                            <span id="exag-value" class="mono exag-readout">1500×</span>
+                        </div>
+
+                        <button id="btn-export-3d" class="btn btn-sm" type="button" title="Export 3D Viewport as PNG">
+                            <i data-lucide="camera"></i> PNG
+                        </button>
+                    </div>
+
+                    <div class="canvas-container">
+                        <div id="three-canvas-container"></div>
+                        <div id="three-tooltip" class="three-tooltip hidden" role="status"></div>
+                        <div class="canvas-hint">Click any sensor node to inspect · Drag to orbit · Scroll to zoom</div>
+                    </div>
+                </section>
+
+                <!-- 2x2 Synchronized Charts Grid -->
+                <section class="charts-grid" aria-label="Structural Response Charts">
+                    <!-- Bending Moment Chart -->
+                    <article class="chart-card panel">
+                        <div class="chart-header">
+                            <h3><i data-lucide="activity"></i> Bending Moment (M) Along Span</h3>
+                            <div class="chart-header-right">
+                                <div class="comparison-indicator">
+                                    <span class="legend-chip"><span class="series-dot calculated"></span>Calculated (DT)</span>
+                                    <span class="legend-chip"><span class="series-dot paper-dt"></span>Paper DT (14m)</span>
+                                    <span class="legend-chip"><span class="series-dot paper-fe"></span>Paper FE (14m)</span>
+                                </div>
+                                <button class="icon-btn btn-export-chart" data-chart="moment" type="button" aria-label="Export Bending Moment chart as PNG" title="Export PNG">
+                                    <i data-lucide="image"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="moment-chart"></canvas>
+                        </div>
+                    </article>
+
+                    <!-- Vertical Deflection Chart -->
+                    <article class="chart-card panel">
+                        <div class="chart-header">
+                            <h3><i data-lucide="trending-down"></i> Vertical Deflection (w) Along Span</h3>
+                            <div class="chart-header-right">
+                                <div class="comparison-indicator">
+                                    <span class="legend-chip"><span class="series-dot calculated"></span>Calculated (DT)</span>
+                                    <span class="legend-chip"><span class="series-dot paper-dt"></span>Paper DT (14m)</span>
+                                    <span class="legend-chip"><span class="series-dot paper-fe"></span>Paper FE (14m)</span>
+                                </div>
+                                <button class="icon-btn btn-export-chart" data-chart="deflection" type="button" aria-label="Export Deflection chart as PNG" title="Export PNG">
+                                    <i data-lucide="image"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="deflection-chart"></canvas>
+                        </div>
+                    </article>
+
+                    <!-- Concrete Stiffness Retention Chart -->
+                    <article class="chart-card panel">
+                        <div class="chart-header">
+                            <h3><i data-lucide="shield-check"></i> Concrete Stiffness Retention Along Span</h3>
+                            <div class="chart-header-right">
+                                <div class="comparison-indicator">
+                                    <span class="legend-chip"><span class="series-dot stiffness"></span>Effective EI (%)</span>
+                                </div>
+                                <button class="icon-btn btn-export-chart" data-chart="stiffness" type="button" aria-label="Export Stiffness Retention chart as PNG" title="Export PNG">
+                                    <i data-lucide="image"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="stiffness-chart"></canvas>
+                        </div>
+                    </article>
+
+                    <!-- Live Temperature & Strains Time-Series Chart -->
+                    <article class="chart-card panel">
+                        <div class="chart-header">
+                            <h3><i data-lucide="thermometer"></i> Strains &amp; Temperature (Time-Series)</h3>
+                            <div class="chart-header-right">
+                                <div class="sensor-select-group">
+                                    <span id="active-array-pill" class="array-pill mono">Array A</span>
+                                    <label for="sensor-select">Sensor:</label>
+                                    <select id="sensor-select" class="custom-select-small mono">
+                                        <option value="2">2.0m</option>
+                                        <option value="3">3.0m</option>
+                                        <option value="4">4.0m</option>
+                                        <option value="5">5.0m</option>
+                                        <option value="6">6.0m</option>
+                                        <option value="7">7.0m</option>
+                                        <option value="8">8.0m</option>
+                                        <option value="9">9.0m</option>
+                                        <option value="10">10.0m</option>
+                                        <option value="11">11.0m</option>
+                                        <option value="12">12.0m</option>
+                                        <option value="13">13.0m</option>
+                                        <option value="14" selected>14.0m</option>
+                                        <option value="15">15.0m</option>
+                                        <option value="16">16.0m</option>
+                                        <option value="17">17.0m</option>
+                                    </select>
+                                </div>
+                                <button class="icon-btn btn-export-chart" data-chart="timeseries" type="button" aria-label="Export Time-Series chart as PNG" title="Export PNG">
+                                    <i data-lucide="image"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="time-series-chart"></canvas>
+                        </div>
+                    </article>
+                </section>
+            </main>
+        </div>
+
+        <!-- Docked Bottom Simulation Scrubber Bar -->
+        <footer class="scrubber-bar" aria-label="Simulation Playback Bar">
+            <div class="scrubber-transport">
+                <button id="btn-step-back" class="icon-btn" type="button" aria-label="Step Backward 1s" title="Step Backward 1s (Left Arrow)">
+                    <i data-lucide="skip-back"></i>
+                </button>
+                <button id="btn-play" class="play-btn" type="button" aria-label="Play or Pause Simulation" title="Play / Pause (Space)">
+                    <i data-lucide="play" class="play-icon"></i>
+                    <i data-lucide="pause" class="pause-icon hidden"></i>
+                </button>
+                <button id="btn-step-fwd" class="icon-btn" type="button" aria-label="Step Forward 1s" title="Step Forward 1s (Right Arrow)">
+                    <i data-lucide="skip-forward"></i>
+                </button>
+            </div>
+
+            <div class="scrubber-track-wrap">
+                <div class="scrubber-markers" aria-hidden="true">
+                    <span class="scrubber-marker" style="left: 46.4%;" title="Midspan Pier (x = 8.95 m)">Pier</span>
+                    <span class="scrubber-marker accent" style="left: 80.1%;" title="14m Benchmark (t = 768)">14m</span>
+                </div>
+                <input type="range" id="timeline-slider" min="0" max="959" value="0" class="custom-slider" aria-label="Simulation Timeline">
+            </div>
+
+            <div class="scrubber-readouts mono">
+                <span id="time-display">00:00 / 15:59</span>
+                <span class="readout-sep">·</span>
+                <span id="pos-display">Load: 2.00 m</span>
+            </div>
+
+            <div class="scrubber-speed" role="group" aria-label="Playback Speed">
+                <button class="speed-btn" data-speed="1" type="button">1×</button>
+                <button class="speed-btn active" data-speed="3" type="button">3×</button>
+                <button class="speed-btn" data-speed="5" type="button">5×</button>
+                <button class="speed-btn" data-speed="10" type="button">10×</button>
+            </div>
+
+            <button id="btn-scrubber-14m" class="btn btn-sm" type="button" title="Jump to t = 768 (14.00 m)">14m</button>
+
+            <span class="shortcut-hint" title="Keyboard Shortcuts">Space · ←/→ · T</span>
+        </footer>
+    </div>
+
+    <!-- Validation & Methodology Modal -->
+    <div id="validation-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="validation-modal-title">
+        <div class="modal-content panel">
             <header class="modal-header">
-                <h2><i data-lucide="check-square"></i> Prototype Validation & Methodology</h2>
-                <button id="btn-close-modal" class="close-btn"><i data-lucide="x"></i></button>
+                <h2 id="validation-modal-title"><i data-lucide="check-square"></i> Prototype Validation &amp; Methodology</h2>
+                <button id="btn-close-modal" class="close-btn" type="button" aria-label="Close Methodology Modal"><i data-lucide="x"></i></button>
             </header>
             <div class="modal-body">
                 <section class="modal-section">
@@ -309,15 +517,15 @@
                         <li><strong>Structural Calculations:</strong> Curvature is calculated from top/bottom sensor pairs, fitted with a polynomial, and double-integrated to calculate vertical deflections.</li>
                     </ul>
                 </section>
-                
+
                 <section class="modal-section">
-                    <h3><i data-lucide="alert-circle"></i> Simulation & Assumptions</h3>
+                    <h3><i data-lucide="alert-circle"></i> Simulation &amp; Assumptions</h3>
                     <p>Since the field dataset from the Sydney footbridge is proprietary, the inputs have been simulated using physically-informed parameters:</p>
                     <ul>
-                        <li><strong>Bridge Geometry:</strong> 17.9m span length with a supporting pier column at 8.95m.</li>
-                        <li><strong>Sensor Layout:</strong> 32 longitudinal positions containing top and bottom strain arrays, and 4 temperature sensors.</li>
+                        <li><strong>Bridge Geometry:</strong> 17.9 m span length with a supporting pier column at 8.95 m.</li>
+                        <li><strong>Sensor Layout:</strong> 32 longitudinal positions containing top and bottom strain arrays (Array A and Array B), plus 4 temperature sensors.</li>
                         <li><strong>Moving Load:</strong> A 1.1-tonne pallet jack moving across the bridge deck.</li>
-                        <li><strong>Material Properties & Boundary Conditions:</strong> Concrete Young's Modulus <em>E</em> = 38 GPa, moment of inertia <em>I</em> = 0.00475 m&sup4;. Deflections are double-integrated using continuous beam boundary conditions (zero deflection at $x = 0$ m, $x = 8.95$ m, and $x = 17.9$ m).</li>
+                        <li><strong>Material Properties &amp; Boundary Conditions:</strong> Concrete Young's Modulus <em>E</em> = 38 GPa, moment of inertia <em>I</em> = 0.00475 m<sup>4</sup>. Deflections are double-integrated using continuous beam boundary conditions (zero deflection at <em>x</em> = 0 m, <em>x</em> = 8.95 m, and <em>x</em> = 17.9 m).</li>
                     </ul>
                 </section>
 
@@ -338,67 +546,67 @@
                         <tbody>
                             <tr>
                                 <td><strong>Full (16 sensors)</strong></td>
-                                <td>4</td>
-                                <td>6.72 kNm</td>
-                                <td>1.05 kNm</td>
-                                <td>-0.23 mm</td>
-                                <td>0.054 mm</td>
+                                <td class="mono">4</td>
+                                <td class="mono">6.72 kNm</td>
+                                <td class="mono">1.05 kNm</td>
+                                <td class="mono">-0.23 mm</td>
+                                <td class="mono">0.054 mm</td>
                             </tr>
                             <tr>
                                 <td><strong>Reduced (8 sensors)</strong></td>
-                                <td>4</td>
-                                <td>10.01 kNm</td>
-                                <td>1.15 kNm</td>
-                                <td>-0.23 mm</td>
-                                <td>0.050 mm</td>
+                                <td class="mono">4</td>
+                                <td class="mono">10.01 kNm</td>
+                                <td class="mono">1.15 kNm</td>
+                                <td class="mono">-0.23 mm</td>
+                                <td class="mono">0.050 mm</td>
                             </tr>
                             <tr>
                                 <td><strong>Sparse (4 sensors)</strong></td>
-                                <td>2</td>
-                                <td>15.26 kNm</td>
-                                <td>3.32 kNm</td>
-                                <td>-0.36 mm</td>
-                                <td>0.105 mm</td>
+                                <td class="mono">2</td>
+                                <td class="mono">15.26 kNm</td>
+                                <td class="mono">3.32 kNm</td>
+                                <td class="mono">-0.36 mm</td>
+                                <td class="mono">0.105 mm</td>
                             </tr>
                         </tbody>
                     </table>
-                    <p class="modal-caption"><i data-lucide="info"></i> Metrics are computed against the paper's reference DT bending moment (Peak: 7.56 kNm) and FE deflection (Peak: -0.22 mm). Piecewise curvature integration is applied to satisfy zero deflection at the midspan pier support. Note that the 4-sensor setup limits polynomial fitting to degree 2 (quadratic), which cannot capture the double curvature over the midspan column, leading to massive errors.</p>
+                    <p class="modal-caption"><i data-lucide="info"></i> Metrics are computed against the paper's reference DT bending moment (Peak: 7.56 kNm) and FE deflection (Peak: -0.22 mm). Piecewise curvature integration enforces zero deflection at the midspan pier support. Note that the 4-sensor setup limits polynomial fitting to degree 2 (quadratic), which cannot capture double curvature over the midspan column.</p>
                 </section>
 
-                <section class="modal-section" style="margin-top: 16px;">
+                <section class="modal-section">
                     <h3><i data-lucide="image"></i> ML Model Evaluation Figures</h3>
-                    <p>These figures illustrate the ML baseline performance, residual error distribution, and normal Q-Q verification plots:</p>
-                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px;">
-                        <div style="text-align: center;">
-                            <img src="assets/baseline_prediction.png" alt="ANN Baseline Tracking" style="width: 100%; border-radius: 4px; border: 1px solid var(--border-color);">
-                            <span style="font-size: 9px; color: var(--text-muted);">MLP vs. Raw (Baseline Tracking)</span>
-                        </div>
-                        <div style="text-align: center;">
-                            <img src="assets/error_density.png" alt="ANN Error Density" style="width: 100%; border-radius: 4px; border: 1px solid var(--border-color);">
-                            <span style="font-size: 9px; color: var(--text-muted);">Residual Error Density</span>
-                        </div>
-                        <div style="text-align: center;">
-                            <img src="assets/qq_plot.png" alt="Normal Q-Q Plot" style="width: 100%; border-radius: 4px; border: 1px solid var(--border-color);">
-                            <span style="font-size: 9px; color: var(--text-muted);">Residuals Normal Q-Q Plot</span>
-                        </div>
+                    <p>ML baseline tracking, residual error density, and normal Q-Q verification plots:</p>
+                    <div class="modal-figures-grid">
+                        <figure class="modal-figure">
+                            <img src="assets/baseline_prediction.png" alt="ANN Baseline Tracking">
+                            <figcaption>MLP vs. Raw (Baseline Tracking)</figcaption>
+                        </figure>
+                        <figure class="modal-figure">
+                            <img src="assets/error_density.png" alt="ANN Error Density">
+                            <figcaption>Residual Error Density</figcaption>
+                        </figure>
+                        <figure class="modal-figure">
+                            <img src="assets/qq_plot.png" alt="Normal Q-Q Plot">
+                            <figcaption>Residuals Normal Q-Q Plot</figcaption>
+                        </figure>
                     </div>
                 </section>
             </div>
         </div>
     </div>
 
-    <!-- Alerts Modal -->
-    <div id="alerts-modal" class="modal-overlay hidden">
-        <div class="modal-content glass-card">
+    <!-- Full Alerts History Modal -->
+    <div id="alerts-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="alerts-modal-title">
+        <div class="modal-content panel">
             <header class="modal-header">
-                <h2><i data-lucide="bell"></i> Full Structural Alerts History Log</h2>
-                <button id="btn-close-alerts-modal" class="close-btn"><i data-lucide="x"></i></button>
+                <h2 id="alerts-modal-title"><i data-lucide="bell"></i> Full Structural Alerts History Log</h2>
+                <button id="btn-close-alerts-modal" class="close-btn" type="button" aria-label="Close Alerts Modal"><i data-lucide="x"></i></button>
             </header>
             <div class="modal-body">
                 <section class="modal-section">
                     <h3><i data-lucide="info"></i> Session Alerts History</h3>
-                    <p>This panel logs all limit violations detected during your active session. The system highlights sensor locations exceeding Moment limit (&gt; 5.0 kNm) or Deflection limit (&gt; 0.15 mm):</p>
-                    <div id="modal-alerts-container" class="alert-log-container" style="height: 300px; font-size: 10px;">
+                    <p>All limit violations logged during this session against your active Moment and Deflection thresholds. Click any item to jump to that simulation timestamp.</p>
+                    <div id="modal-alerts-container" class="alert-log-container alert-log-modal">
                         <div class="alert-empty-state">No alerts recorded in this session yet.</div>
                     </div>
                 </section>
@@ -406,7 +614,7 @@
         </div>
     </div>
 
-    <!-- Custom JS -->
+    <!-- Application Script -->
     <script src="app.js"></script>
 </body>
 </html>

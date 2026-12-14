@@ -1,0 +1,180 @@
+/* ============================================================================
+ * CIVIL-DT Design Tokens — Single Source of Truth
+ * Standards: ISA-101 High-Performance HMI · WCAG 2.1 AA (>= 4.5:1 contrast)
+ * Consumed by: style.css, Chart.js datasets/overlays, Three.js 3D materials
+ * ============================================================================ */
+
+:root {
+    /* Surfaces & Elevation — Dark Mode (Default) */
+    --bg-canvas: #0b0e14;
+    --bg-surface: #121722;
+    --bg-elevated: #19202e;
+    --bg-input: #0e131d;
+    --bg-hover: rgba(148, 163, 184, 0.08);
+    --bg-overlay: rgba(8, 11, 17, 0.80);
+
+    /* Borders */
+    --border-subtle: #242d3d;
+    --border-strong: #374359;
+
+    /* Text Hierarchy (WCAG AA >= 4.5:1 on --bg-surface #121722) */
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #94a3b8;
+    --text-inverse: #0b0e14;
+
+    /* Semantic HMI Status (Reserved strictly for operational state & alarms) */
+    --status-ok: #10b981;
+    --status-ok-bg: rgba(16, 185, 129, 0.12);
+    --status-ok-border: rgba(16, 185, 129, 0.35);
+
+    --status-warn: #f59e0b;
+    --status-warn-bg: rgba(245, 158, 11, 0.14);
+    --status-warn-border: rgba(245, 158, 11, 0.42);
+
+    --status-critical: #ef4444;
+    --status-critical-bg: rgba(239, 68, 68, 0.16);
+    --status-critical-border: rgba(239, 68, 68, 0.48);
+
+    /* Primary Interactive Accent */
+    --accent-primary: #38bdf8;
+    --accent-primary-hover: #7dd3fc;
+    --accent-primary-bg: rgba(56, 189, 248, 0.14);
+    --accent-primary-border: rgba(56, 189, 248, 0.38);
+
+    /* Chart & Data Visualization Series Tokens */
+    --series-dt: #38bdf8;
+    --series-dt-fill: rgba(56, 189, 248, 0.12);
+    --series-paper-dt: #f472b6;
+    --series-paper-fe: #a78bfa;
+    --series-stiffness: #10b981;
+    --series-stiffness-fill: rgba(16, 185, 129, 0.10);
+    --series-strain-bot: #fb7185;
+    --series-strain-top: #60a5fa;
+    --series-temp: #fbbf24;
+
+    /* Chart Chrome & Engineering Annotations */
+    --chart-grid: rgba(148, 163, 184, 0.14);
+    --chart-tick: #94a3b8;
+    --chart-pier: #f59e0b;
+    --chart-load: #38bdf8;
+    --chart-cursor: #38bdf8;
+
+    /* Three.js 3D Digital Twin Scene Tokens */
+    --three-bg: #0d111a;
+    --three-ground: #0a0e16;
+    --three-grid-major: #263248;
+    --three-grid-minor: #161e2e;
+    --three-deck: #475569;
+    --three-pier: #334155;
+    --three-rail: #94a3b8;
+    --three-support: #f59e0b;
+    --three-load: #f97316;
+    --three-tension: #ef4444;
+    --three-compression: #3b82f6;
+    --three-neutral: #64748b;
+    --three-ribbon: #38bdf8;
+    --three-highlight: #38bdf8;
+
+    /* Typography — Strict 12px Minimum Floor */
+    --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --fs-xs: 12px;
+    --fs-sm: 13px;
+    --fs-base: 14px;
+    --fs-md: 15px;
+    --fs-lg: 16px;
+    --fs-xl: 20px;
+
+    /* Spacing Scale */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+
+    /* Radii & Shadows */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-full: 9999px;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+
+    /* Layout Dimensions */
+    --header-height: 56px;
+    --scrubber-height: 60px;
+    --inspector-width: 320px;
+}
+
+/* ============================================================================
+ * Light / Publication Theme — High-Contrast Print & Presentation Mode
+ * ============================================================================ */
+[data-theme="light"] {
+    --bg-canvas: #f4f6f9;
+    --bg-surface: #ffffff;
+    --bg-elevated: #eef2f6;
+    --bg-input: #f8fafc;
+    --bg-hover: rgba(15, 23, 42, 0.05);
+    --bg-overlay: rgba(241, 245, 249, 0.86);
+
+    --border-subtle: #d8e0ea;
+    --border-strong: #b6c2d2;
+
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --text-muted: #475569;
+    --text-inverse: #ffffff;
+
+    --status-ok: #059669;
+    --status-ok-bg: rgba(5, 150, 105, 0.10);
+    --status-ok-border: rgba(5, 150, 105, 0.35);
+
+    --status-warn: #d97706;
+    --status-warn-bg: rgba(217, 119, 6, 0.12);
+    --status-warn-border: rgba(217, 119, 6, 0.40);
+
+    --status-critical: #dc2626;
+    --status-critical-bg: rgba(220, 38, 38, 0.12);
+    --status-critical-border: rgba(220, 38, 38, 0.42);
+
+    --accent-primary: #0284c7;
+    --accent-primary-hover: #0369a1;
+    --accent-primary-bg: rgba(2, 132, 199, 0.10);
+    --accent-primary-border: rgba(2, 132, 199, 0.35);
+
+    --series-dt: #0284c7;
+    --series-dt-fill: rgba(2, 132, 199, 0.10);
+    --series-paper-dt: #db2777;
+    --series-paper-fe: #7c3aed;
+    --series-stiffness: #059669;
+    --series-stiffness-fill: rgba(5, 150, 105, 0.10);
+    --series-strain-bot: #e11d48;
+    --series-strain-top: #2563eb;
+    --series-temp: #d97706;
+
+    --chart-grid: rgba(15, 23, 42, 0.10);
+    --chart-tick: #475569;
+    --chart-pier: #d97706;
+    --chart-load: #0284c7;
+    --chart-cursor: #0284c7;
+
+    --three-bg: #e9eef5;
+    --three-ground: #dfe6ef;
+    --three-grid-major: #b6c4d6;
+    --three-grid-minor: #d2dce8;
+    --three-deck: #94a3b8;
+    --three-pier: #64748b;
+    --three-rail: #475569;
+    --three-support: #d97706;
+    --three-load: #ea580c;
+    --three-tension: #dc2626;
+    --three-compression: #2563eb;
+    --three-neutral: #64748b;
+    --three-ribbon: #0284c7;
+    --three-highlight: #0284c7;
+
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.12);
+}
