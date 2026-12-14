@@ -245,57 +245,58 @@ initThemeFromStorage();
 setupEventListeners();
 loadFrontendData();
 
+function fetchJsonTextWithProgress(url, onProgress) {
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('GET', url, true);
+        xhr.responseType = 'text';
+
+        xhr.onprogress = (e) => {
+            if (e.lengthComputable && e.total > 0) {
+                const pct = Math.min(95, Math.round((e.loaded / e.total) * 95));
+                onProgress(pct);
+            } else {
+                onProgress(null);
+            }
+        };
+
+        xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+                resolve(xhr.responseText);
+            } else {
+                reject(new Error(`HTTP ${xhr.status} while loading ${url}`));
+            }
+        };
+
+        xhr.onerror = () => {
+            reject(new Error(`Network error while loading ${url}`));
+        };
+
+        xhr.send();
+    });
+}
+
 async function loadFrontendData() {
     loadingError.classList.add('hidden');
     loadingProgressWrap.classList.remove('hidden');
     loadingBarFill.style.width = '0%';
-    loadingStatus.textContent = 'Connecting to telemetry dataset...';
+    loadingStatus.textContent = 'Initializing Digital Twin...';
 
     try {
-        const response = await fetch('backend/frontend_data.json');
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status} while loading backend/frontend_data.json`);
-        }
-
-        const contentLength = parseInt(response.headers.get('Content-Length') || '0', 10);
-        let textData = '';
-
-        if (response.body && response.body.getReader) {
-            const reader = response.body.getReader();
-            const chunks = [];
-            let received = 0;
-
-            while (true) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                chunks.push(value);
-                received += value.length;
-
-                const mbDone = (received / (1024 * 1024)).toFixed(1);
-                if (contentLength > 0) {
-                    const pct = Math.min(95, Math.round((received / contentLength) * 95));
-                    const mbTotal = (contentLength / (1024 * 1024)).toFixed(1);
-                    loadingBarFill.style.width = `${pct}%`;
-                    loadingStatus.textContent = `Downloading telemetry... ${mbDone} / ${mbTotal} MB (${pct}%)`;
-                } else {
-                    loadingStatus.textContent = `Downloading telemetry... ${mbDone} MB`;
-                }
+        const textData = await fetchJsonTextWithProgress('backend/frontend_data.json', (pct) => {
+            if (pct !== null) {
+                loadingBarFill.style.width = `${pct}%`;
+                loadingStatus.textContent = `Loading Digital Twin... ${pct}%`;
+            } else {
+                loadingStatus.textContent = 'Loading Digital Twin...';
             }
+        });
 
-            loadingBarFill.style.width = '98%';
-            loadingStatus.textContent = 'Parsing structural frames...';
+        loadingBarFill.style.width = '98%';
+        loadingStatus.textContent = 'Preparing visualization...';
+        await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
 
-            const allBytes = new Uint8Array(received);
-            let offset = 0;
-            for (const chunk of chunks) {
-                allBytes.set(chunk, offset);
-                offset += chunk.length;
-            }
-            textData = new TextDecoder('utf-8').decode(allBytes);
-            dtData = JSON.parse(textData);
-        } else {
-            dtData = await response.json();
-        }
+        dtData = JSON.parse(textData);
 
         loadingBarFill.style.width = '100%';
         initCharts();
