@@ -8,3 +8,15 @@ When modifying any frontend file (`index.html`, `tokens.css`, `style.css`, `app.
 4. **Legend & Math Accuracy:** Every 3D and chart legend swatch must match its rendered material/dataset color. Never leave raw `$...$` LaTeX syntax in HTML; use clean semantic HTML (`<em>x</em> = 8.95 m`).
 5. **Zero-Jank Updates:** Never invoke `updateDashboard()` inside `animate()` while paused, and never allocate Three.js geometries or materials inside `updateDeflectionRibbon()`. Reuse the pre-allocated `ribbonSegmentPool`.
 6. **Accessible Controls:** Keep `aria-label` on icon-only buttons, `role="dialog" aria-modal="true"` on modals, visible `:focus-visible` outlines, and support `prefers-reduced-motion`.
+
+## Backups
+
+Whenever the user asks to take a backup of this project, run:
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\Users\civilsystems\Desktop\tubcloud\Atalay\WORK\DT_BRIDGE\replication-SHM_backups\backup.ps1"
+```
+Optionally pass `-Label "<short-name>"` when the user specifies a milestone label. Backups are saved with timestamps (`replication-SHM_YYYY-MM-DD_HH-mm.zip`, excluding `.git/`) in `C:\Users\civilsystems\Desktop\tubcloud\Atalay\WORK\DT_BRIDGE\replication-SHM_backups\` and recorded in `backup_log.md`.
+
+## Git & GitHub Workflow
+
+Always stage, commit with a clear message, and push verified changes in this project to `origin main` automatically after completing work—do not wait for a separate prompt to push to GitHub.

@@ -49,21 +49,20 @@ D_paper_FE_B = [0.04, 0.06, 0.06, 0.06, 0.05, 0.04, 0.00, -0.05, -0.12, -0.18, -
 D_paper_DT_A = [0.04, 0.06, 0.07, 0.08, 0.08, 0.07, 0.05, 0.03, 0.00, -0.05, -0.09, -0.01, -0.11, -0.09, -0.07, -0.03]
 D_paper_DT_B = [0.03, 0.04, 0.06, 0.06, 0.06, 0.05, 0.04, 0.02, 0, -0.04, -0.07, -0.09, -0.08, -0.07, -0.05, -0.03]
 
+# Helper to round float arrays cleanly for compact JSON output
+def round_list(arr, decimals):
+    return [round(float(v), decimals) for v in arr]
+
 out_data = {
+    'schema_version': 2,
     'timestamps': timestamps,
-    'load_positions': load_positions,
+    'load_positions': round_list(load_positions, 4),
     'x_sensors': x_sensors.tolist(),
     'temperatures': {
-        'TMP_02m': test_df['TMP_02m'].values.tolist(),
-        'TMP_07m': test_df['TMP_07m'].values.tolist(),
-        'TMP_12m': test_df['TMP_12m'].values.tolist(),
-        'TMP_17m': test_df['TMP_17m'].values.tolist()
-    },
-    'models': {
-        'ANN': {'Array_A': [], 'Array_B': [], 'Array_A_Half': [], 'Array_B_Half': [], 'Array_A_Sparse': [], 'Array_B_Sparse': []},
-        'Linear': {'Array_A': [], 'Array_B': [], 'Array_A_Half': [], 'Array_B_Half': [], 'Array_A_Sparse': [], 'Array_B_Sparse': []},
-        'Ridge': {'Array_A': [], 'Array_B': [], 'Array_A_Half': [], 'Array_B_Half': [], 'Array_A_Sparse': [], 'Array_B_Sparse': []},
-        'Lasso': {'Array_A': [], 'Array_B': [], 'Array_A_Half': [], 'Array_B_Half': [], 'Array_A_Sparse': [], 'Array_B_Sparse': []}
+        'TMP_02m': round_list(test_df['TMP_02m'].values, 3),
+        'TMP_07m': round_list(test_df['TMP_07m'].values, 3),
+        'TMP_12m': round_list(test_df['TMP_12m'].values, 3),
+        'TMP_17m': round_list(test_df['TMP_17m'].values, 3)
     },
     'Paper_FE_A': {
         'bending_moments': M_paper_FE_A,
@@ -80,8 +79,36 @@ out_data = {
     'Paper_DT_B': {
         'bending_moments': M_paper_DT_B,
         'deflections': D_paper_DT_B
+    },
+    'raw': {
+        'A': {'top': [], 'bot': []},
+        'B': {'top': [], 'bot': []}
+    },
+    'base': {
+        m: {'A': {'top': [], 'bot': []}, 'B': {'top': [], 'bot': []}}
+        for m in ['ANN', 'Linear', 'Ridge', 'Lasso']
+    },
+    'models': {
+        m: {
+            k: {'m': [], 'w': []}
+            for k in ['Array_A', 'Array_B', 'Array_A_Half', 'Array_B_Half', 'Array_A_Sparse', 'Array_B_Sparse']
+        }
+        for m in ['ANN', 'Linear', 'Ridge', 'Lasso']
     }
 }
+
+# Pre-extract shared raw strains once (identical across all models & densities)
+for t in range(960):
+    raw_A_top, raw_A_bot, raw_B_top, raw_B_bot = [], [], [], []
+    for x in x_sensors:
+        raw_A_top.append(round(float(Y_raw[t, strain_cols.index(f"STR_A_Top_{int(x):02d}m")]), 3))
+        raw_A_bot.append(round(float(Y_raw[t, strain_cols.index(f"STR_A_Bot_{int(x):02d}m")]), 3))
+        raw_B_top.append(round(float(Y_raw[t, strain_cols.index(f"STR_B_Top_{int(x):02d}m")]), 3))
+        raw_B_bot.append(round(float(Y_raw[t, strain_cols.index(f"STR_B_Bot_{int(x):02d}m")]), 3))
+    out_data['raw']['A']['top'].append(raw_A_top)
+    out_data['raw']['A']['bot'].append(raw_A_bot)
+    out_data['raw']['B']['top'].append(raw_B_top)
+    out_data['raw']['B']['bot'].append(raw_B_bot)
 
 # Helper to integrate curvature twice to get deflection (with continuous beam boundary conditions)
 def double_integrate_curvature(poly_coeffs, L):
@@ -187,6 +214,11 @@ for model_name, model in models.items():
             base_B_top.append(Y_baseline_pred[t, idx_B_top])
             base_B_bot.append(Y_baseline_pred[t, idx_B_bot])
             
+        out_data['base'][model_name]['A']['top'].append(round_list(base_A_top, 3))
+        out_data['base'][model_name]['A']['bot'].append(round_list(base_A_bot, 3))
+        out_data['base'][model_name]['B']['top'].append(round_list(base_B_top, 3))
+        out_data['base'][model_name]['B']['bot'].append(round_list(base_B_bot, 3))
+
         strain_A_top = np.array(strain_A_top)
         strain_A_bot = np.array(strain_A_bot)
         strain_B_top = np.array(strain_B_top)
@@ -218,43 +250,22 @@ for model_name, model in models.items():
             # Evaluate deflection at all 16 sensor locations
             w_A = [w_A_func(x) for x in x_sensors]
             w_B = [w_B_func(x) for x in x_sensors]
-            # Calculate stiffness retention ratios using Branson's Equation
-            stiffness_ratios_A = calculate_stiffness_retention(M_A)
-            stiffness_ratios_B = calculate_stiffness_retention(M_B)
             
-            # Append outputs
-            out_data['models'][model_name]['Array_A' + suffix].append({
-                'bending_moments': M_A,
-                'deflections': w_A,
-                'strains_top': strain_A_top.tolist(),
-                'strains_bot': strain_A_bot.tolist(),
-                'raw_top': raw_A_top,
-                'raw_bot': raw_A_bot,
-                'base_top': base_A_top,
-                'base_bot': base_A_bot,
-                'stiffness_ratios': stiffness_ratios_A
-            })
-            out_data['models'][model_name]['Array_B' + suffix].append({
-                'bending_moments': M_B,
-                'deflections': w_B,
-                'strains_top': strain_B_top.tolist(),
-                'strains_bot': strain_B_bot.tolist(),
-                'raw_top': raw_B_top,
-                'raw_bot': raw_B_bot,
-                'base_top': base_B_top,
-                'base_bot': base_B_bot,
-                'stiffness_ratios': stiffness_ratios_B
-            })
+            # Append compact schema_version 2 outputs (stiffness ratios are computed client-side)
+            out_data['models'][model_name]['Array_A' + suffix]['m'].append(round_list(M_A, 3))
+            out_data['models'][model_name]['Array_A' + suffix]['w'].append(round_list(w_A, 4))
+            out_data['models'][model_name]['Array_B' + suffix]['m'].append(round_list(M_B, 3))
+            out_data['models'][model_name]['Array_B' + suffix]['w'].append(round_list(w_B, 4))
 
-# Export to JSON for frontend
+# Export compact minified JSON for frontend
 with open("backend/frontend_data.json", "w") as f:
-    json.dump(out_data, f)
-print("Saved frontend_data.json")
+    json.dump(out_data, f, separators=(',', ':'))
+print("Saved compact schema_version 2 frontend_data.json")
 
 # Verification table at t=768s (load at x=14m, corresponding to t=13 min)
 idx_13 = 768
-calc_M_A = out_data['models']['ANN']['Array_A'][idx_13]['bending_moments']
-calc_D_A = out_data['models']['ANN']['Array_A'][idx_13]['deflections']
+calc_M_A = out_data['models']['ANN']['Array_A']['m'][idx_13]
+calc_D_A = out_data['models']['ANN']['Array_A']['w'][idx_13]
 
 print("\n" + "="*80)
 print("VERIFICATION AT CRITICAL LOAD STEP (t=13 min, load at 14m, ANN MODEL)")

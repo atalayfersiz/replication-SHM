@@ -237,6 +237,86 @@ function getPaperBenchmark() {
     };
 }
 
+// Branson's Equation: effective flexural stiffness retention (%)
+function computeStiffnessRetention(moments) {
+    const Mcr = 5.0;
+    const Ig = 1.0;
+    const Icr = 0.35;
+    const ratios = new Array(moments.length);
+    for (let i = 0; i < moments.length; i++) {
+        const absM = Math.abs(moments[i]);
+        if (absM > Mcr) {
+            const ratio = Math.pow(Mcr / absM, 3);
+            const ieff = Math.max(0.35, Math.min(1.0, ratio * Ig + (1.0 - ratio) * Icr));
+            ratios[i] = ieff * 100.0;
+        } else {
+            ratios[i] = 100.0;
+        }
+    }
+    return ratios;
+}
+
+// Schema v2 / legacy v1 data accessors
+function getFrameMetrics(model, key, t) {
+    const entry = dtData.models[model][key];
+    if (dtData.schema_version === 2) {
+        const bending_moments = entry.m[t];
+        const deflections = entry.w[t];
+        return {
+            bending_moments,
+            deflections,
+            stiffness_ratios: computeStiffnessRetention(bending_moments)
+        };
+    }
+    return entry[t];
+}
+
+function getDeltaStrains(model, arrayName, t) {
+    if (dtData.schema_version === 2) {
+        const rawTop = dtData.raw[arrayName].top[t];
+        const rawBot = dtData.raw[arrayName].bot[t];
+        const baseTop = dtData.base[model][arrayName].top[t];
+        const baseBot = dtData.base[model][arrayName].bot[t];
+        const top = new Array(rawTop.length);
+        const bot = new Array(rawBot.length);
+        for (let i = 0; i < rawTop.length; i++) {
+            top[i] = rawTop[i] - baseTop[i];
+            bot[i] = rawBot[i] - baseBot[i];
+        }
+        return { top, bot };
+    }
+    const legacy = dtData.models[model][`Array_${arrayName}`][t];
+    return { top: legacy.strains_top, bot: legacy.strains_bot };
+}
+
+function getSensorTimeSeries(model, arrayName, sensorIdx) {
+    if (dtData.schema_version === 2) {
+        const rawTopFrames = dtData.raw[arrayName].top;
+        const rawBotFrames = dtData.raw[arrayName].bot;
+        const baseTopFrames = dtData.base[model][arrayName].top;
+        const baseBotFrames = dtData.base[model][arrayName].bot;
+        const count = rawTopFrames.length;
+        const rawTop = new Array(count);
+        const rawBot = new Array(count);
+        const baseTop = new Array(count);
+        const baseBot = new Array(count);
+        for (let t = 0; t < count; t++) {
+            rawTop[t] = rawTopFrames[t][sensorIdx];
+            rawBot[t] = rawBotFrames[t][sensorIdx];
+            baseTop[t] = baseTopFrames[t][sensorIdx];
+            baseBot[t] = baseBotFrames[t][sensorIdx];
+        }
+        return { rawTop, rawBot, baseTop, baseBot };
+    }
+    const dataset = dtData.models[model][`Array_${arrayName}`];
+    return {
+        rawBot: dataset.map(item => item.raw_bot[sensorIdx]),
+        baseBot: dataset.map(item => item.base_bot[sensorIdx]),
+        rawTop: dataset.map(item => item.raw_top[sensorIdx]),
+        baseTop: dataset.map(item => item.base_top[sensorIdx])
+    };
+}
+
 // ----------------------------------------------------
 // INITIALIZATION & STREAMING DATA FETCH
 // ----------------------------------------------------
@@ -587,7 +667,7 @@ window.setArray = setArray;
 function updateBenchmarkStats() {
     if (!dtData) return;
     const key = getActiveKey();
-    const frame14m = dtData.models[activeModel][key][768];
+    const frame14m = getFrameMetrics(activeModel, key, 768);
     const bench = getPaperBenchmark();
 
     let sumM = 0;
@@ -851,11 +931,12 @@ function initThree() {
         }
         canvasEl.style.cursor = 'pointer';
         const { sensorIndex, xPos, array, posLabel } = hit.object.userData;
-        const frame = dtData.models[activeModel][`Array_${array}`][currentT];
-        const strainVal = posLabel === 'Top' ? frame.strains_top[sensorIndex] : frame.strains_bot[sensorIndex];
-        const momentVal = frame.bending_moments[sensorIndex];
-        const deflVal = frame.deflections[sensorIndex];
-        const stiffVal = frame.stiffness_ratios[sensorIndex];
+        const frameMetrics = getFrameMetrics(activeModel, `Array_${array}`, currentT);
+        const strains = getDeltaStrains(activeModel, array, currentT);
+        const strainVal = posLabel === 'Top' ? strains.top[sensorIndex] : strains.bot[sensorIndex];
+        const momentVal = frameMetrics.bending_moments[sensorIndex];
+        const deflVal = frameMetrics.deflections[sensorIndex];
+        const stiffVal = frameMetrics.stiffness_ratios[sensorIndex];
 
         const rect = canvasEl.getBoundingClientRect();
         const leftPx = Math.min(rect.width - 205, Math.max(8, e.clientX - rect.left + 14));
@@ -1366,12 +1447,11 @@ function updateTimeSeriesChart() {
     const sensorIdx = dtData.x_sensors.indexOf(activeSensorPos);
     if (sensorIdx === -1) return;
 
-    const key = getActiveKey();
-    const dataset = dtData.models[activeModel][key];
-    timeSeriesChart.data.datasets[0].data = dataset.map(item => item.raw_bot[sensorIdx]);
-    timeSeriesChart.data.datasets[1].data = dataset.map(item => item.base_bot[sensorIdx]);
-    timeSeriesChart.data.datasets[2].data = dataset.map(item => item.raw_top[sensorIdx]);
-    timeSeriesChart.data.datasets[3].data = dataset.map(item => item.base_top[sensorIdx]);
+    const series = getSensorTimeSeries(activeModel, activeArray, sensorIdx);
+    timeSeriesChart.data.datasets[0].data = series.rawBot;
+    timeSeriesChart.data.datasets[1].data = series.baseBot;
+    timeSeriesChart.data.datasets[2].data = series.rawTop;
+    timeSeriesChart.data.datasets[3].data = series.baseTop;
     timeSeriesChart.data.datasets[4].data = getLocalTemperatureSeries(activeSensorPos);
     timeSeriesChart.update('none');
 }
@@ -1384,7 +1464,8 @@ function updateDashboard() {
 
     const t = currentT;
     const key = getActiveKey();
-    const simFrame = dtData.models[activeModel][key][t];
+    const simFrame = getFrameMetrics(activeModel, key, t);
+    const activeStrains = getDeltaStrains(activeModel, activeArray, t);
     const loadPos = dtData.load_positions[t];
     const tokens = getThemeTokens();
 
@@ -1397,7 +1478,7 @@ function updateDashboard() {
     // 2. KPI Metrics
     let maxDelta = 0;
     for (let i = 0; i < 16; i++) {
-        maxDelta = Math.max(maxDelta, Math.abs(simFrame.strains_top[i]), Math.abs(simFrame.strains_bot[i]));
+        maxDelta = Math.max(maxDelta, Math.abs(activeStrains.top[i]), Math.abs(activeStrains.bot[i]));
     }
     const moments = simFrame.bending_moments;
     const deflections = simFrame.deflections;
@@ -1501,8 +1582,8 @@ function updateDashboard() {
 
     exceededSensors = [];
     const maxScaleStrain = 4.0;
-    const frameA = dtData.models[activeModel]['Array_A'][t];
-    const frameB = dtData.models[activeModel]['Array_B'][t];
+    const strainsA = getDeltaStrains(activeModel, 'A', t);
+    const strainsB = getDeltaStrains(activeModel, 'B', t);
 
     sensorSpheres.forEach((sensor, index) => {
         let isSensorActive = true;
@@ -1516,10 +1597,10 @@ function updateDashboard() {
             : ((absM >= momentLimit * 0.8 || absW >= deflectionLimit * 0.8) ? 'warn' : 'ok');
 
         const pairs = [
-            { mesh: sensor.A.top, value: frameA.strains_top[index], array: 'A' },
-            { mesh: sensor.A.bot, value: frameA.strains_bot[index], array: 'A' },
-            { mesh: sensor.B.top, value: frameB.strains_top[index], array: 'B' },
-            { mesh: sensor.B.bot, value: frameB.strains_bot[index], array: 'B' }
+            { mesh: sensor.A.top, value: strainsA.top[index], array: 'A' },
+            { mesh: sensor.A.bot, value: strainsA.bot[index], array: 'A' },
+            { mesh: sensor.B.top, value: strainsB.top[index], array: 'B' },
+            { mesh: sensor.B.bot, value: strainsB.bot[index], array: 'B' }
         ];
 
         pairs.forEach(item => {
@@ -1737,7 +1818,8 @@ function downloadDataUrl(filename, dataUrl) {
 function exportFrameCSV() {
     if (!dtData) return;
     const key = getActiveKey();
-    const frame = dtData.models[activeModel][key][currentT];
+    const frame = getFrameMetrics(activeModel, key, currentT);
+    const strains = getDeltaStrains(activeModel, activeArray, currentT);
     const loadPos = dtData.load_positions[currentT];
     const rows = [
         `# CIVIL-DT Export | Model=${activeModel} | Array=${activeArray} | Density=${activeDensity} | t=${currentT}s (${formatTime(currentT)}) | Load=${loadPos.toFixed(2)}m`,
@@ -1746,8 +1828,8 @@ function exportFrameCSV() {
     for (let i = 0; i < 16; i++) {
         rows.push([
             dtData.x_sensors[i].toFixed(1),
-            frame.strains_top[i].toFixed(4),
-            frame.strains_bot[i].toFixed(4),
+            strains.top[i].toFixed(4),
+            strains.bot[i].toFixed(4),
             frame.bending_moments[i].toFixed(4),
             frame.deflections[i].toFixed(5),
             frame.stiffness_ratios[i].toFixed(2)
