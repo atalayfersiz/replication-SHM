@@ -1,0 +1,12 @@
+# Third-party copyrighted reference PDF (kept locally only)
+1-s2.0-S235201242301336X-main.pdf
+
+# Local AI assistant configuration & custom skills
+GEMINI.md
+.agents/
+
+# Python & OS artifacts
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
